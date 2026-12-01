@@ -13,6 +13,23 @@ from db import audit, connect, row_to_dict, rows_to_list, record_change
 router = APIRouter(prefix="/api/lots", tags=["lots"])
 
 
+def _customs_gate(conn) -> tuple[bool, str]:
+    """桩态须与发运队列联检：海关舱单桩未就绪则全量矿批禁放行。"""
+    row = conn.execute(
+        "SELECT status FROM stub_states WHERE name='customs_manifest_bridge'"
+    ).fetchone()
+    ready = bool(row and row["status"] == "ready")
+    return ready, ("open" if ready else "blocked:customs_stub")
+
+
+def _with_gate(rows, conn):
+    ready, gate = _customs_gate(conn)
+    for r in rows:
+        r["customs_ready"] = ready
+        r["ship_gate"] = gate
+    return rows
+
+
 class LotBody(BaseModel):
     code: str = Field(min_length=2, max_length=32)
     mine_id: int
@@ -37,7 +54,7 @@ def list_lots(
             q += " AND l.status=?"
             args.append(status)
         q += " ORDER BY l.id DESC"
-        return rows_to_list(conn.execute(q, args).fetchall())
+        return _with_gate(rows_to_list(conn.execute(q, args).fetchall()), conn)
 
 
 @router.get("/{lot_id}")
@@ -49,7 +66,7 @@ def get_lot(lot_id: int, user=Depends(current_user)):
         ).fetchone()
         if not row:
             raise HTTPException(404, "矿批不存在")
-        return row_to_dict(row)
+        return _with_gate([row_to_dict(row)], conn)[0]
 
 
 @router.post("")

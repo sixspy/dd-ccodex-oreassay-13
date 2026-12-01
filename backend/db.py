@@ -147,6 +147,15 @@ CREATE TABLE IF NOT EXISTS ship_releases(
   berth TEXT NOT NULL DEFAULT '',
   note TEXT NOT NULL DEFAULT ''
 );
+CREATE TABLE IF NOT EXISTS stub_states(
+  id INTEGER PRIMARY KEY,
+  name TEXT UNIQUE NOT NULL,
+  title TEXT NOT NULL,
+  status TEXT NOT NULL,
+  ready_at REAL,
+  checked_by TEXT NOT NULL DEFAULT '',
+  note TEXT NOT NULL DEFAULT ''
+);
 CREATE TABLE IF NOT EXISTS audit_logs(
   id INTEGER PRIMARY KEY,
   code TEXT UNIQUE NOT NULL,
@@ -412,10 +421,38 @@ def seed(conn: sqlite3.Connection) -> None:
     conn.commit()
 
 
+STUB_STATE_SEEDS = [
+    {
+        "name": "satellite_grade_bridge",
+        "title": "卫星快检品位桥",
+        "status": "stub",
+        "note": "遥感快检品位未对接，调用一律 501",
+    },
+    {
+        "name": "customs_manifest_bridge",
+        "title": "海关舱单桥",
+        "status": "stub",
+        "note": "海关发运舱单回写未实现，调用一律 501",
+    },
+]
+
+
+def ensure_stub_states(conn: sqlite3.Connection) -> None:
+    """空桩态登记：每次启动补齐，未就绪一律 stub，供放行闸与跨表对账联读。"""
+    rows = _load_json("stub_states.json") or STUB_STATE_SEEDS
+    for row in rows:
+        conn.execute(
+            "INSERT OR IGNORE INTO stub_states(name,title,status,note) VALUES(?,?,?,?)",
+            (row["name"], row["title"], row.get("status", "stub"), row.get("note", "")),
+        )
+    conn.commit()
+
+
 def init_db() -> None:
     with connect() as conn:
         conn.executescript(SCHEMA)
         seed(conn)
+        ensure_stub_states(conn)
 
 
 def row_to_dict(row: sqlite3.Row | None):

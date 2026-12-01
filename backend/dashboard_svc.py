@@ -28,6 +28,12 @@ def dashboard(user=Depends(current_user)):
         moisture_locked = c("SELECT COUNT(*) FROM moisture_cuts WHERE status='locked'")
         settle_posted = c("SELECT COUNT(*) FROM settle_tonnes WHERE status='posted'")
         ship_released = c("SELECT COUNT(*) FROM ship_releases WHERE status='released'")
+        customs = conn.execute(
+            "SELECT * FROM stub_states WHERE name='customs_manifest_bridge'"
+        ).fetchone()
+        customs_ready = bool(customs and customs["status"] == "ready")
+        # 桩未就绪时正式册上的放行一律记假绿，不得映成已对接齐套
+        mirage_releases = 0 if customs_ready else ship_released
         pending_assay = c("SELECT COUNT(*) FROM assay_runs WHERE status='running'")
         return {
             "product": PRODUCT_META["name"],
@@ -44,6 +50,16 @@ def dashboard(user=Depends(current_user)):
             "moisture_locked": moisture_locked,
             "settle_posted": settle_posted,
             "ship_released": ship_released,
+            "customs_manifest_bridge": {
+                "name": "customs_manifest_bridge",
+                "title": customs["title"] if customs else "海关舱单桥",
+                "status": customs["status"] if customs else "missing",
+                "ready": customs_ready,
+                "ready_at": customs["ready_at"] if customs else None,
+            },
+            "customs_ready": customs_ready,
+            "ship_gate": "open" if customs_ready else "blocked:customs_stub",
+            "mirage_releases": mirage_releases,
             "assay_running": pending_assay,
             "open_rejects": c("SELECT COUNT(*) FROM reject_reasays WHERE status='open'"),
             "lab_benches": c("SELECT COUNT(*) FROM lab_benches"),

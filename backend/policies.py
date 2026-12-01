@@ -7,6 +7,19 @@ from fastapi import HTTPException
 
 from locks import try_acquire
 
+CUSTOMS_MANIFEST_STUB = "customs_manifest_bridge"
+MANIFEST_MUTEX_KEY = "舱单桩互斥"
+
+
+def require_customs_manifest_ready(conn: sqlite3.Connection) -> sqlite3.Row:
+    """海关舱单空桩不得伪装已放行：桩未就绪整笔拒写。"""
+    row = conn.execute(
+        "SELECT * FROM stub_states WHERE name=?", (CUSTOMS_MANIFEST_STUB,)
+    ).fetchone()
+    if not row or row["status"] != "ready":
+        raise HTTPException(409, "海关舱单空桩未就绪，不得伪装放行")
+    return row
+
 
 def require_lot_open(conn: sqlite3.Connection, lot_id: int) -> sqlite3.Row:
     row = conn.execute("SELECT * FROM ore_lots WHERE id=?", (lot_id,)).fetchone()

@@ -68,7 +68,7 @@ docker compose up -d --build
 
 ## 主表
 
-mines, ore_lots, sample_seals, assay_runs, grade_certs, moisture_cuts, settle_tonnes, reject_reasays, ship_releases, lab_benches, audit_logs, lock_events, change_history
+mines, ore_lots, sample_seals, assay_runs, grade_certs, moisture_cuts, settle_tonnes, reject_reasays, ship_releases, lab_benches, audit_logs, lock_events, change_history, stub_states
 
 ## 空桩（501）
 

@@ -32,13 +32,17 @@ window.OALots = {
       <input class="filter-input" v-model="filter" placeholder="筛选关键字…" />
     </div>
     <div class="msg err" v-if="err">{{ err }}</div>
+    <div class="msg err" v-if="rows.length && rows[0].customs_ready === false">
+      海关舱单空桩未就绪：桩态与发运队列联检关闭，本台账全量禁放行，空桩不得伪装已放行。
+    </div>
     <p class="hint" v-if="loading">加载中…</p>
     <div class="table-wrap" v-else>
       <table class="data-table">
-        <thead><tr><th>code</th><th>mine_name</th><th>ore_kind</th><th>gross_tonnes</th><th>status</th></tr></thead>
+        <thead><tr><th>code</th><th>mine_name</th><th>ore_kind</th><th>gross_tonnes</th><th>status</th><th>海关桩</th></tr></thead>
         <tbody>
           <tr v-for="row in filtered" :key="row.id" :class="rowClass(row)">
             <td>{{ row.code }}</td><td>{{ row.mine_name }}</td><td>{{ row.ore_kind }}</td><td>{{ row.gross_tonnes }}</td><td>{{ row.status }}</td>
+            <td><span class="badge" :class="{ stub: !row.customs_ready }">{{ row.customs_ready ? "就绪" : "空桩·禁放行" }}</span></td>
           </tr>
         </tbody>
       </table>
