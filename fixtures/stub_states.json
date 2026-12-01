@@ -1,0 +1,4 @@
+[
+  {"name": "satellite_grade_bridge", "title": "卫星快检品位桥", "status": "stub", "note": "遥感快检品位未对接，调用一律 501"},
+  {"name": "customs_manifest_bridge", "title": "海关舱单桥", "status": "stub", "note": "海关发运舱单回写未实现，调用一律 501"}
+]
